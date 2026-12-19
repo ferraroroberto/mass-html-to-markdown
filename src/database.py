@@ -78,11 +78,19 @@ CREATE TABLE IF NOT EXISTS text_summaries (
 
 
 # Columns added after the first release; init_db() migrates existing DBs in place
-# rather than requiring a wipe. (table, column, type)
+# rather than requiring a wipe. (table, column, full ALTER statement) -- the DDL
+# is a complete literal so no SQL text is ever assembled from a value.
 _MIGRATIONS = [
-    ("features", "value_a_abbreviated", "TEXT"),
-    ("features", "value_b_abbreviated", "TEXT"),
+    ("features", "value_a_abbreviated",
+     "ALTER TABLE features ADD COLUMN value_a_abbreviated TEXT"),
+    ("features", "value_b_abbreviated",
+     "ALTER TABLE features ADD COLUMN value_b_abbreviated TEXT"),
 ]
+
+
+def quote_identifier(name: str) -> str:
+    """Quote a table or column name for SQL text; an identifier cannot be a bound parameter."""
+    return '"' + name.replace('"', '""') + '"'
 
 
 def db_path() -> Path:
@@ -108,7 +116,7 @@ def connect() -> Iterator[sqlite3.Connection]:
 
 
 def _column_names(conn: sqlite3.Connection, table: str) -> set[str]:
-    return {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    return {r["name"] for r in conn.execute(f"PRAGMA table_info({quote_identifier(table)})").fetchall()}
 
 
 def init_db() -> None:
@@ -116,9 +124,9 @@ def init_db() -> None:
         conn.executescript(SCHEMA)
         # Bring pre-#20 databases up to date: CREATE TABLE IF NOT EXISTS leaves
         # an existing `features` table untouched, so add any missing columns.
-        for table, column, coltype in _MIGRATIONS:
+        for table, column, ddl in _MIGRATIONS:
             if column not in _column_names(conn, table):
-                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {coltype}")
+                conn.execute(ddl)
                 logger.info("Migrated %s: added column %s", table, column)
     logger.info("Database initialized at %s", db_path())
 

@@ -75,6 +75,17 @@ ls data/markdown/
 #   POSIX: ./.venv/bin/python -m streamlit run app/app.py
 ```
 
+### Gate
+
+```bash
+# Windows:
+& .\.venv\Scripts\python.exe scripts/run_ratchets.py --tests .\.venv\Scripts\python.exe -m pytest -q
+# POSIX:
+./.venv/bin/python scripts/run_ratchets.py --tests ./.venv/bin/python -m pytest -q
+```
+
+Runs every enabled ratchet, then the tests, and exits non-zero on any failure. The security ratchet (`scripts/security_ratchet.py`, baseline `.ratchets/security.json`, rules in [docs/security-ratchet.md](docs/security-ratchet.md)) needs `ruff` in the venv plus `semgrep`, `pip-audit` and `gitleaks` on `PATH`.
+
 ### Environment
 
 Copy `.env.example` to `.env` (gitignored) before the first run. Supported variables:
